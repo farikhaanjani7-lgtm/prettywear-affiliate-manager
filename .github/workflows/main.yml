@@ -1,0 +1,194 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prettywear Affiliate Manager</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf8f7;color:#392f35;font-family:Arial,sans-serif}
+header{background:#fff;padding:22px;border-bottom:1px solid #eee}
+h1{font-size:23px;margin:0;color:#9b657b}
+header p{font-size:12px;color:#888}
+nav{display:flex;gap:8px;padding:14px;overflow:auto;background:#fff}
+nav button{white-space:nowrap;border:0;padding:12px;border-radius:10px;background:#f4edef;color:#68495a}
+nav button.active{background:#98677d;color:white}
+main{padding:16px;max-width:700px;margin:auto}
+.card{background:white;border:1px solid #eee;border-radius:15px;padding:17px;margin-bottom:15px}
+h2{font-size:18px}
+label{display:block;font-size:13px;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;font-size:14px;background:white}
+textarea{min-height:85px}
+.action{background:#98677d;color:white;border:0;border-radius:9px;padding:13px;width:100%;margin-top:15px;font-weight:bold}
+.item{background:#faf6f8;padding:12px;border-radius:9px;margin-top:10px;font-size:13px}
+small{color:#888}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>♡ PRETT YWEAR</h1>
+<p>YOUR PERSONAL AFFILIATE WORKSPACE</p>
+</header>
+
+<nav>
+<button class="active" onclick="show('home',this)">Dashboard</button>
+<button onclick="show('product',this)">Product Research</button>
+<button onclick="show('content',this)">Content Generator</button>
+</nav>
+
+<main>
+<section id="home">
+<div class="card">
+<h2>Welcome to Prettywear!</h2>
+<p>Kelola aktivitas Shopee Affiliate kamu di satu tempat.</p>
+</div>
+<div class="card">
+<h2>Ringkasan Aktivitas</h2>
+<p>Produk tersimpan: <b id="total">0</b></p>
+<p>Konten tersimpan: <b id="totalContent">0</b></p>
+</div>
+<div class="card">
+<h2>Mulai aktivitas</h2>
+<p>♡ Riset produk fashion wanita</p>
+<p>♡ Buat konten affiliate</p>
+<p>♡ Simpan ide promosi</p>
+</div>
+</section>
+
+<section id="product" class="hidden">
+<div class="card">
+<h2>Product Research</h2>
+<label>Nama produk</label>
+<input id="pname" placeholder="Contoh: Dress wanita">
+<label>Kategori</label>
+<select id="category">
+<option>Dress</option>
+<option>Blouse</option>
+<option>Rok</option>
+<option>Hijab</option>
+<option>Setelan wanita</option>
+</select>
+<label>Harga (Rp)</label>
+<input id="price" type="number" placeholder="89000">
+<label>Komisi (%)</label>
+<input id="commission" type="number" placeholder="10">
+<label>Link affiliate Shopee</label>
+<input id="link" placeholder="Tempel link produk">
+<button class="action" onclick="saveProduct()">Simpan Produk</button>
+</div>
+<div class="card">
+<h2>Database Produk</h2>
+<div id="products"></div>
+</div>
+</section>
+
+<section id="content" class="hidden">
+<div class="card">
+<h2>AI Content Generator</h2>
+<label>Nama produk</label>
+<input id="cproduct" placeholder="Contoh: Dress elegan">
+<label>Gaya konten</label>
+<select id="style">
+<option>Emotional storytelling</option>
+<option>Soft selling</option>
+<option>Review produk</option>
+<option>Problem and solution</option>
+</select>
+<label>Platform</label>
+<select id="platform">
+<option>Threads</option>
+<option>X</option>
+<option>TikTok</option>
+</select>
+<button class="action" onclick="generate()">Buat Ide Konten</button>
+</div>
+<div class="card">
+<h2>Hasil Konten</h2>
+<div id="result">Hasil konten akan muncul di sini.</div>
+<button class="action" onclick="saveContent()">Simpan Konten</button>
+</div>
+<div class="card">
+<h2>Konten Tersimpan</h2>
+<div id="contents"></div>
+</div>
+</section>
+</main>
+
+<script>
+let products=JSON.parse(localStorage.getItem('pwProducts')||'[]');
+let contents=JSON.parse(localStorage.getItem('pwContents')||'[]');
+let current='';
+
+function show(id,btn){
+document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+document.getElementById(id).classList.remove('hidden');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+}
+
+function render(){
+document.getElementById('total').textContent=products.length;
+document.getElementById('totalContent').textContent=contents.length;
+document.getElementById('products').innerHTML=products.map((p,i)=>
+`<div class="item"><b>${escapeHTML(p.name)}</b><br>${escapeHTML(p.category)} · Rp${Number(p.price).toLocaleString('id-ID')}<br>Komisi: ${p.commission}%<br><button onclick="removeProduct(${i})">Hapus</button></div>`).join('');
+document.getElementById('contents').innerHTML=contents.map(c=>
+`<div class="item"><b>${escapeHTML(c.name)}</b><br>${escapeHTML(c.text)}</div>`).join('');
+}
+function escapeHTML(s){
+return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function saveProduct(){
+let name=document.getElementById('pname').value.trim();
+if(!name)return alert('Isi nama produk dulu.');
+products.push({
+name,category:document.getElementById('category').value,
+price:document.getElementById('price').value,
+commission:document.getElementById('commission').value,
+link:document.getElementById('link').value
+});
+localStorage.setItem('pwProducts',JSON.stringify(products));
+document.getElementById('pname').value='';
+render();
+alert('Produk berhasil disimpan!');
+}
+function removeProduct(i){
+products.splice(i,1);
+localStorage.setItem('pwProducts',JSON.stringify(products));
+render();
+}
+function generate(){
+let name=document.getElementById('cproduct').value.trim();
+let style=document.getElementById('style').value;
+let platform=document.getElementById('platform').value;
+if(!name)return alert('Masukkan nama produk.');
+current=`HOOK:
+Pernah nggak sih ingin tampil cantik tanpa harus bingung memilih outfit?
+
+SCRIPT:
+Aku menemukan ${name} yang menarik untuk dipertimbangkan.
+Modelnya bisa jadi pilihan untuk kamu yang suka tampil stylish.
+Cek detail bahan, ukuran, dan ulasan pembeli sebelum membeli.
+
+CAPTION:
+Sedang cari outfit yang cantik dan stylish? ${name} bisa masuk wishlist kamu!
+
+CTA:
+Cek produknya melalui link affiliate di profil.
+
+Gaya: ${style}
+Platform: ${platform}`;
+document.getElementById('result').innerHTML='<pre style="white-space:pre-wrap;font-family:Arial">'+escapeHTML(current)+'</pre>';
+}
+function saveContent(){
+if(!current)return alert('Buat konten dulu.');
+contents.push({name:document.getElementById('cproduct').value,text:current});
+localStorage.setItem('pwContents',JSON.stringify(contents));
+render();
+alert('Konten tersimpan!');
+}
+render();
+</script>
+</body>
+</html>
